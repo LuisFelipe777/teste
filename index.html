@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+</head>
+<body>
+    <input type="file" id="fileInput" accept=".pdf">
+    <button onclick="enviarPdf()">Processar PDF</button>
+</body>
+<script>
+const API_URL = 'https://extrator-de-pdf.onrender.com/processar_pdf'; // Altere se sua API estiver em outro endereço
+
+async function enviarPdf() {
+    const input = document.getElementById('fileInput');
+    const pdfFile = input.files[0];
+
+    if (!pdfFile) {
+        alert("Por favor, selecione um arquivo PDF.");
+        return;
+    }
+
+    // 1. Criar o objeto FormData
+    const formData = new FormData();
+
+    // 2. Anexar o arquivo. 
+    // O primeiro parâmetro 'file' DEVE ser o nome que a API espera.
+    formData.append('file', pdfFile);
+
+    try {
+        console.log("Enviando arquivo para processamento...");
+
+        
+        // 3. Enviar a requisição fetch
+        const response = await fetch(API_URL, {
+            method: 'POST',
+            body: formData 
+            // Não defina Content-Type; o FormData cuida disso.
+        });
+
+        if (response.ok) {
+            console.log("Processamento bem-sucedido. Baixando arquivo...");
+            
+            // A API retorna um arquivo Excel, então precisamos baixá-lo.
+            const blob = await response.blob();
+            
+            // Criar um link temporário para forçar o download
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            // O nome do arquivo vem do header Content-Disposition na sua API: relatorio.xlsx
+            a.download = 'relatorio.xlsx'; 
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            window.URL.revokeObjectURL(url);
+            
+        } else {
+            const errorText = await response.text();
+            console.error(`Erro ao processar PDF: ${response.status} - ${errorText}`);
+            alert(`Falha no processamento: ${response.status}`);
+        }
+
+    } catch (error) {
+        console.error('Erro de rede ou inesperado:', error);
+        alert('Erro de conexão com a API.');
+    }
+}
+</script>
+</html>
